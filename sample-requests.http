@@ -1,0 +1,255 @@
+### Sample API requests - open this file in IntelliJ IDEA (Ultimate/Community 2023.2+ HTTP Client) and click the green arrows.
+### Start the app first. Seeded accounts:
+###   superadmin@example.com / Admin@123   (SUPER_ADMIN)
+###   admin@example.com      / Admin@123   (ADMIN)
+###   user@example.com       / User@123    (USER)
+### Seed data: categories 1 (Electronics), 2 (Books); products 1-4. Stock: product 3 has 5, product 4 has 3.
+
+@host = http://localhost:8080
+
+###############################  AUTH  ###############################
+
+### Register a new USER (public)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Asha Patil",
+  "email": "asha@example.com",
+  "password": "secret123"
+}
+
+### Who am I?
+GET {{host}}/api/auth/me
+Authorization: Basic user@example.com User@123
+
+###############################  USER: BROWSE  ###############################
+
+### List categories
+GET {{host}}/api/categories
+Authorization: Basic user@example.com User@123
+
+### All enabled products
+GET {{host}}/api/products
+Authorization: Basic user@example.com User@123
+
+### Products by category
+GET {{host}}/api/products?categoryId=2
+Authorization: Basic user@example.com User@123
+
+### Single product
+GET {{host}}/api/products/1
+Authorization: Basic user@example.com User@123
+
+###############################  USER: CART  ###############################
+
+### Add item to cart
+POST {{host}}/api/cart/items
+Authorization: Basic user@example.com User@123
+Content-Type: application/json
+
+{
+  "productId": 1,
+  "quantity": 2
+}
+
+### Add another item
+POST {{host}}/api/cart/items
+Authorization: Basic user@example.com User@123
+Content-Type: application/json
+
+{
+  "productId": 3,
+  "quantity": 1
+}
+
+### View cart
+GET {{host}}/api/cart
+Authorization: Basic user@example.com User@123
+
+### Update cart item quantity (replace 1 with the itemId from the cart response)
+PUT {{host}}/api/cart/items/1
+Authorization: Basic user@example.com User@123
+Content-Type: application/json
+
+{
+  "quantity": 3
+}
+
+### Remove cart item
+DELETE {{host}}/api/cart/items/1
+Authorization: Basic user@example.com User@123
+
+### Clear cart
+DELETE {{host}}/api/cart
+Authorization: Basic user@example.com User@123
+
+### Validate cart (dry run: checks stock + availability)
+POST {{host}}/api/cart/validate
+Authorization: Basic user@example.com User@123
+
+###############################  USER: ADDRESS + CHECKOUT  ###############################
+
+### Add address
+POST {{host}}/api/addresses
+Authorization: Basic user@example.com User@123
+Content-Type: application/json
+
+{
+  "fullName": "Demo User",
+  "phone": "9876543210",
+  "addressLine1": "12, MG Road",
+  "addressLine2": "Near City Mall",
+  "city": "Pune",
+  "state": "Maharashtra",
+  "postalCode": "411001",
+  "country": "India"
+}
+
+### List my addresses
+GET {{host}}/api/addresses
+Authorization: Basic user@example.com User@123
+
+### Checkout (payment methods: COD, CARD, UPI)
+POST {{host}}/api/orders/checkout
+Authorization: Basic user@example.com User@123
+Content-Type: application/json
+
+{
+  "addressId": 1,
+  "paymentMethod": "UPI"
+}
+
+### My orders
+GET {{host}}/api/orders
+Authorization: Basic user@example.com User@123
+
+### One order
+GET {{host}}/api/orders/1
+Authorization: Basic user@example.com User@123
+
+### FAILURE DEMO: add 99 x Effective Java (stock 3) then checkout -> 409 Insufficient inventory
+POST {{host}}/api/cart/items
+Authorization: Basic user@example.com User@123
+Content-Type: application/json
+
+{
+  "productId": 4,
+  "quantity": 99
+}
+
+###############################  ADMIN  ###############################
+
+### All products (including disabled) with stock
+GET {{host}}/api/admin/products
+Authorization: Basic admin@example.com Admin@123
+
+### Add product
+POST {{host}}/api/admin/products
+Authorization: Basic admin@example.com Admin@123
+Content-Type: application/json
+
+{
+  "name": "USB-C Cable",
+  "description": "1m braided cable",
+  "price": 299.00,
+  "categoryId": 1,
+  "quantity": 50
+}
+
+### Update product details
+PUT {{host}}/api/admin/products/1
+Authorization: Basic admin@example.com Admin@123
+Content-Type: application/json
+
+{
+  "name": "Wireless Mouse Pro",
+  "description": "Ergonomic 2.4GHz wireless mouse",
+  "price": 899.00,
+  "categoryId": 1
+}
+
+### Update price
+PATCH {{host}}/api/admin/products/1/price
+Authorization: Basic admin@example.com Admin@123
+Content-Type: application/json
+
+{
+  "price": 849.50
+}
+
+### Update inventory (sets stock to this value)
+PATCH {{host}}/api/admin/products/1/inventory
+Authorization: Basic admin@example.com Admin@123
+Content-Type: application/json
+
+{
+  "quantity": 100
+}
+
+### Disable product
+PATCH {{host}}/api/admin/products/1/status?enabled=false
+Authorization: Basic admin@example.com Admin@123
+
+### Enable product
+PATCH {{host}}/api/admin/products/1/status?enabled=true
+Authorization: Basic admin@example.com Admin@123
+
+### Assign product to another category
+PATCH {{host}}/api/admin/products/1/category/2
+Authorization: Basic admin@example.com Admin@123
+
+### ADMIN cannot manage users -> 403
+GET {{host}}/api/super-admin/users
+Authorization: Basic admin@example.com Admin@123
+
+###############################  SUPER ADMIN  ###############################
+
+### List users
+GET {{host}}/api/super-admin/users
+Authorization: Basic superadmin@example.com Admin@123
+
+### Promote user 3 to ADMIN
+PATCH {{host}}/api/super-admin/users/3/role
+Authorization: Basic superadmin@example.com Admin@123
+Content-Type: application/json
+
+{
+  "role": "ADMIN"
+}
+
+### Disable a user
+PATCH {{host}}/api/super-admin/users/3/status?enabled=false
+Authorization: Basic superadmin@example.com Admin@123
+
+### Create category
+POST {{host}}/api/super-admin/categories
+Authorization: Basic superadmin@example.com Admin@123
+Content-Type: application/json
+
+{
+  "name": "Home & Kitchen",
+  "description": "Appliances and utensils"
+}
+
+### Update category
+PUT {{host}}/api/super-admin/categories/3
+Authorization: Basic superadmin@example.com Admin@123
+Content-Type: application/json
+
+{
+  "name": "Home and Kitchen",
+  "description": "Appliances, utensils and decor"
+}
+
+### Delete category (only if it has no products)
+DELETE {{host}}/api/super-admin/categories/3
+Authorization: Basic superadmin@example.com Admin@123
+
+### View ALL orders
+GET {{host}}/api/super-admin/orders
+Authorization: Basic superadmin@example.com Admin@123
+
+### SUPER_ADMIN also has all ADMIN permissions
+GET {{host}}/api/admin/products
+Authorization: Basic superadmin@example.com Admin@123
